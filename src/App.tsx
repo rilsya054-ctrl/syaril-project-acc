@@ -127,19 +127,22 @@ export default function App() {
   const [modalConfirmText, setModalConfirmText] = useState('Ya, Teruskan');
   const [modalCancelText, setModalCancelText] = useState('Batal');
   const [modalOnConfirm, setModalOnConfirm] = useState<() => void>(() => {});
+  const [modalOnCancel, setModalOnCancel] = useState<(() => void) | undefined>(undefined);
 
   const triggerConfirmation = (
     title: string,
     message: string,
     confirmCallback: () => void,
     confirmText = 'Ya, Teruskan',
-    cancelText = 'Batal'
+    cancelText = 'Batal',
+    cancelCallback?: () => void
   ) => {
     setModalTitle(title);
     setModalMessage(message);
     setModalConfirmText(confirmText);
     setModalCancelText(cancelText);
     setModalOnConfirm(() => confirmCallback);
+    setModalOnCancel(() => cancelCallback);
     setModalOpen(true);
   };
 
@@ -420,7 +423,7 @@ export default function App() {
     if (!currentUser) return;
     triggerConfirmation(
       "Selesaikan Hutang?",
-      `Adakah anda mahu menandakan hutang daripada "${debt.name}" bernilai ${formatRM(debt.amount, settings.currencySymbol)} as selesai?`,
+      `Adakah anda mahu menandakan hutang daripada "${debt.name}" bernilai ${formatRM(debt.amount, settings.currencySymbol)} sebagai selesai?`,
       () => {
         triggerConfirmation(
           "Masukkan ke Aliran Tunai?",
@@ -448,10 +451,34 @@ export default function App() {
             }));
           },
           "Ya, Rekod Aliran Tunai",
-          "Hanya Tanda Selesai"
+          "Hanya Tanda Selesai",
+          () => {
+            // Cancel callback: Only mark as Paid, without creating automatic transactions!
+            const list = allDebts[currentUser.id] || [];
+            setAllDebts(prev => ({
+              ...prev,
+              [currentUser.id]: list.map(d => d.id === debt.id ? { ...d, status: 'selesai' } : d),
+            }));
+          }
         );
       },
       "Ya, Selesaikan"
+    );
+  };
+
+  const handleMarkDebtAsUnpaid = (debt: Debt) => {
+    if (!currentUser) return;
+    triggerConfirmation(
+      "Ubah Status Hutang Belum Bayar?",
+      `Adakah anda mahu menandakan semula hutang daripada "${debt.name}" bernilai ${formatRM(debt.amount, settings.currencySymbol)} sebagai belum selesai (belum bayar)?`,
+      () => {
+        const list = allDebts[currentUser.id] || [];
+        setAllDebts(prev => ({
+          ...prev,
+          [currentUser.id]: list.map(d => d.id === debt.id ? { ...d, status: 'belum_selesai' } : d),
+        }));
+      },
+      "Ya, Set Belum Selesai"
     );
   };
 
@@ -861,10 +888,15 @@ export default function App() {
           confirmText={modalConfirmText}
           cancelText={modalCancelText}
           onConfirm={() => {
-            modalOnConfirm();
             setModalOpen(false);
+            modalOnConfirm();
           }}
-          onCancel={() => setModalOpen(false)}
+          onCancel={() => {
+            setModalOpen(false);
+            if (modalOnCancel) {
+              modalOnCancel();
+            }
+          }}
         />
 
         {/* View Router */}
@@ -1038,6 +1070,7 @@ export default function App() {
                     formatRM={formatRM}
                     onAddDebt={handleAddDebt}
                     onMarkDebtAsPaid={handleMarkDebtAsPaid}
+                    onMarkDebtAsUnpaid={handleMarkDebtAsUnpaid}
                     onDeleteDebt={handleDeleteDebt}
                   />
                 )}
@@ -1082,7 +1115,7 @@ export default function App() {
 
                 {activeTab === 'laporan' && (
                   <LaporanTab 
-                    currentUser={currentUser}
+                    currentUser={currentUser!}
                     transactions={transactions}
                     inventory={inventory}
                     currencySymbol={settings.currencySymbol}
@@ -1097,6 +1130,10 @@ export default function App() {
                     totalPerbelanjaan={summary.totalPerbelanjaan}
                     lowStockCount={summary.lowStockCount}
                     formatRM={formatRM}
+                    assets={assets}
+                    debts={debts}
+                    savingsInvestments={savingsInvestments}
+                    calculateAssetDepreciation={calculateAssetDepreciation}
                   />
                 )}
 

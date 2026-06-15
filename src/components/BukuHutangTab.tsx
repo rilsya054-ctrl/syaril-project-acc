@@ -27,6 +27,7 @@ interface BukuHutangTabProps {
     notes: string;
   }) => void;
   onMarkDebtAsPaid: (debt: Debt) => void;
+  onMarkDebtAsUnpaid: (debt: Debt) => void;
   onDeleteDebt: (id: number) => void;
 }
 
@@ -36,6 +37,7 @@ export default function BukuHutangTab({
   formatRM,
   onAddDebt,
   onMarkDebtAsPaid,
+  onMarkDebtAsUnpaid,
   onDeleteDebt,
 }: BukuHutangTabProps) {
   const [formData, setFormData] = useState({
@@ -247,15 +249,19 @@ export default function BukuHutangTab({
                           {d.status === 'belum_selesai' ? (
                             <button 
                               onClick={() => onMarkDebtAsPaid(d)}
-                              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm cursor-pointer"
-                              title="Tanda telah diselesaikan"
+                              className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm cursor-pointer"
+                              title="Belum dibayar. Klik untuk selesaikan."
                             >
-                              <Check className="w-3.5 h-3.5" /> Selesaikan
+                              <Clock className="w-3.5 h-3.5 text-amber-600 player" /> Belum Bayar
                             </button>
                           ) : (
-                            <span className="text-emerald-600 p-1.5 bg-emerald-50 border border-emerald-100 rounded-full">
-                              <UserCheck className="w-3.5 h-3.5" />
-                            </span>
+                            <button 
+                              onClick={() => onMarkDebtAsUnpaid(d)}
+                              className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm cursor-pointer"
+                              title="Dah dibayar. Klik untuk tukar status kepada Belum Bayar."
+                            >
+                              <Check className="w-3.5 h-3.5 text-emerald-600 font-extrabold" /> Dah Bayar
+                            </button>
                           )}
                           <button 
                             onClick={() => onDeleteDebt(d.id)}
